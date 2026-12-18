@@ -1,0 +1,62 @@
+# The tennis coach runs on the node (192.168.1.13:8770), so its Service has no selector and one hand-made
+# EndpointSlice. It guards its own API, media and WebSockets with a key; the pages under /tennis/ are public.
+# DNS: playground.fuisloy.dev A record → node A's public IP (at the registrar, like api.coipe.app); at home,
+# the router's DNS answers it with 192.168.1.13 so the phone and tablet reach Traefik directly.
+apiVersion: v1
+kind: Service
+metadata:
+  name: tennis
+  labels:
+    app.kubernetes.io/name: tennis
+spec:
+  ports:
+    - name: http
+      port: 8770
+      targetPort: 8770
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: tennis-node
+  labels:
+    kubernetes.io/service-name: tennis
+    endpointslice.kubernetes.io/managed-by: flux
+addressType: IPv4
+ports:
+  - name: http
+    port: 8770
+    protocol: TCP
+endpoints:
+  - addresses:
+      - 192.168.1.13
+    conditions:
+      ready: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tennis
+  labels:
+    app.kubernetes.io/name: tennis
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: playground.fuisloy.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: tennis
+                port:
+                  name: http
+  tls:
+    - hosts:
+        - playground.fuisloy.dev
+      secretName: playground-tls

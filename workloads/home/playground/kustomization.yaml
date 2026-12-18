@@ -1,0 +1,9 @@
+# playground.fuisloy.dev: personal projects served from this node, outside the cluster, through the shared
+# Traefik and its Let's Encrypt certificate. First: the live tennis coach (fuisl/tennis-live-coach), a process on
+# the node itself (systemd user unit tennis-live.service, port 8770, GPU) rather than a pod.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: playground
+resources:
+  - namespace.yaml
+  - tennis.yaml
